@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For you 💌</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --pink:#ff8fab; --deep:#e05780; --blush:#ffe5ec; --cream:#fffaf3; --ink:#5a2a3c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Fredoka',system-ui,sans-serif;color:var(--ink);overflow:hidden;
+    background:
+      radial-gradient(circle at 15% 20%,#ffd6e0 0,transparent 45%),
+      radial-gradient(circle at 85% 80%,#ffc8dd 0,transparent 45%),
+      linear-gradient(160deg,#fff0f5,#ffe5ec);
+    -webkit-tap-highlight-color:transparent;user-select:none;
+  }
+
+  /* ---------- background + effects layers ---------- */
+  #bg,#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+  #bg{z-index:0} #fx{z-index:50}
+  .float-heart{position:absolute;bottom:-50px;animation:rise linear forwards}
+  @keyframes rise{
+    0%{transform:translate(0,0) rotate(0);opacity:0}
+    10%{opacity:.75}
+    100%{transform:translate(var(--drift),-115vh) rotate(var(--rot));opacity:0}
+  }
+  .fx-bit{position:absolute;left:0;top:0;line-height:1;will-change:transform,opacity}
+
+  /* ---------- scenes ---------- */
+  .scene{
+    position:fixed;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:18px;padding:24px;text-align:center;opacity:0;pointer-events:none;transform:scale(.96);
+    transition:opacity .7s ease,transform .7s ease;
+  }
+  .scene.active{opacity:1;pointer-events:auto;transform:none}
+  h1,h2{font-weight:600;color:var(--deep);line-height:1.15}
+  h1{font-size:clamp(1.9rem,6vw,3rem)}
+  h2{font-size:clamp(1.5rem,5vw,2.3rem)}
+  .sub{font-size:clamp(1rem,3.5vw,1.2rem);opacity:.8}
+  .hand{font-family:'Caveat',cursive}
+
+  .btn{
+    font:inherit;font-weight:600;font-size:1.1rem;border:none;cursor:pointer;color:#fff;
+    padding:14px 30px;border-radius:999px;background:linear-gradient(135deg,#ff8fab,#e05780);
+    box-shadow:0 8px 20px rgba(224,87,128,.35);transition:transform .25s cubic-bezier(.3,1.6,.5,1),box-shadow .25s;
+  }
+  .btn:hover{transform:translateY(-3px) scale(1.05);box-shadow:0 12px 26px rgba(224,87,128,.45)}
+  .btn:active{transform:scale(.95)}
+  .btn.ghost{background:#fff;color:var(--deep)}
+  .reveal{opacity:0;transform:translateY(12px);transition:opacity .6s,transform .6s;pointer-events:none}
+  .reveal.show{opacity:1;transform:none;pointer-events:auto}
+
+  /* ---------- scene 1: envelope ---------- */
+  .envelope-wrap{cursor:pointer;margin:110px 0 10px;animation:wiggle 2.6s ease-in-out infinite}
+  .envelope-wrap.open{animation:none;cursor:default}
+  @keyframes wiggle{
+    0%,60%,100%{transform:rotate(0)} 66%{transform:rotate(-5deg)} 72%{transform:rotate(5deg)}
+    78%{transform:rotate(-3deg)} 84%{transform:rotate(2deg)}
+  }
+  .envelope{
+    position:relative;width:min(300px,78vw);aspect-ratio:5/3.3;background:#f48fb1;
+    border-radius:0 0 14px 14px;box-shadow:0 18px 40px rgba(224,87,128,.3);perspective:900px;
+  }
+  .letter-peek{
+    position:absolute;left:7%;right:7%;top:8%;bottom:6%;background:var(--cream);border-radius:8px;z-index:1;
+    display:flex;justify-content:center;padding-top:14px;font-family:'Caveat',cursive;font-size:1.7rem;color:var(--deep);
+    transition:transform 1s cubic-bezier(.2,.9,.3,1.25) .45s;
+  }
+  .envelope-wrap.open .letter-peek{transform:translateY(-62%)}
+  .pocket{
+    position:absolute;inset:0;z-index:2;background:#f8a5c2;border-radius:0 0 14px 14px;
+    clip-path:polygon(0 0,50% 58%,100% 0,100% 100%,0 100%);
+  }
+  .flap{
+    position:absolute;left:0;right:0;top:0;height:60%;z-index:3;background:#ec7aa0;
+    clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;
+    transition:transform .6s ease,z-index 0s .3s;
+  }
+  .envelope-wrap.open .flap{transform:rotateX(180deg);z-index:0}
+  .seal{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);font-size:2.3rem;z-index:4;transition:opacity .3s,transform .3s}
+  .envelope-wrap.open .seal{opacity:0;transform:translate(-50%,-50%) scale(2)}
+  .tap-hint{animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{50%{transform:scale(1.07);opacity:.65}}
+
+  /* ---------- scene 2: letter ---------- */
+  .paper{
+    position:relative;width:min(560px,92vw);max-height:72vh;overflow:auto;text-align:left;
+    background-color:var(--cream);border-radius:14px;padding:34px 28px 30px 44px;
+    box-shadow:0 20px 45px rgba(224,87,128,.25);transform:rotate(-1deg);
+    font-family:'Caveat',cursive;font-size:clamp(1.35rem,4.6vw,1.75rem);line-height:1.6em;
+    background-image:
+      linear-gradient(90deg,transparent 30px,#ffb3c6 30px,#ffb3c6 32px,transparent 32px),
+      repeating-linear-gradient(transparent 0,transparent calc(1.6em - 1px),#ffd9e3 calc(1.6em - 1px),#ffd9e3 1.6em);
+    background-attachment:local;
+  }
+  .tape{position:absolute;top:-12px;left:50%;width:110px;height:28px;transform:translateX(-50%) rotate(3deg);background:rgba(255,183,197,.6);border-radius:3px}
+  #letterText{white-space:pre-wrap;color:var(--ink)}
+  #letterText.typing::after{content:'|';color:var(--deep);animation:blink .8s steps(1) infinite;margin-left:2px}
+  @keyframes blink{50%{opacity:0}}
+  .sign{margin-top:14px;text-align:right;color:var(--deep);font-weight:700}
+
+  /* ---------- scene 3: question ---------- */
+  .bear{font-size:5rem;animation:bob 2s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-10px) rotate(-4deg)}}
+  .bear.happy{animation:jump .5s ease-in-out infinite}
+  @keyframes jump{50%{transform:translateY(-26px) scale(1.1) rotate(8deg)}}
+  .choices{display:flex;gap:16px;align-items:center;justify-content:center;min-height:90px}
+  #yesBtn{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+  #noBtn{transition:left .25s ease,top .25s ease,transform .25s}
+
+  /* ---------- scene 4: love jar ---------- */
+  .jar-area{position:relative;display:flex;flex-direction:column;align-items:center;margin-top:90px}
+  .jar{
+    position:relative;width:170px;height:200px;cursor:pointer;
+    border:5px solid rgba(255,255,255,.95);border-top:none;border-radius:26px 26px 60px 60px;
+    background:linear-gradient(120deg,rgba(255,255,255,.55),rgba(255,255,255,.15));
+    box-shadow:inset 0 0 25px rgba(255,255,255,.7),0 15px 35px rgba(224,87,128,.25);overflow:hidden;
+  }
+  .jar::before{content:'';position:absolute;left:18px;top:20px;width:14px;height:110px;border-radius:10px;background:rgba(255,255,255,.7);z-index:2}
+  .lid{position:relative;width:184px;height:30px;border-radius:10px;background:linear-gradient(#f48fb1,#e05780);z-index:3;box-shadow:0 4px 0 rgba(0,0,0,.08)}
+  .lid::after{content:'♡';position:absolute;inset:0;color:#fff;font-size:1.2rem;display:grid;place-items:center}
+  .jar span{position:absolute;font-size:1.6rem}
+  .jar-area.shake .jar,.jar-area.shake .lid{animation:shake .45s ease}
+  @keyframes shake{20%{transform:rotate(-8deg)}40%{transform:rotate(7deg)}60%{transform:rotate(-5deg)}80%{transform:rotate(3deg)}}
+  .note{
+    position:absolute;bottom:calc(100% + 10px);left:50%;width:min(320px,86vw);z-index:5;
+    background:#fff;border-radius:14px;padding:18px 20px;box-shadow:0 14px 30px rgba(224,87,128,.25);
+    font-family:'Caveat',cursive;font-size:1.6rem;line-height:1.2;color:var(--ink);
+    transform:translate(-50%,40px) scale(.3) rotate(-10deg);opacity:0;
+  }
+  .note.pop{animation:popNote .7s cubic-bezier(.2,1.5,.4,1) forwards}
+  @keyframes popNote{to{transform:translate(-50%,0) scale(1) rotate(-2deg);opacity:1}}
+  .count{font-size:.95rem;opacity:.7;min-height:1.2em}
+
+  /* ---------- scene 5: counter ---------- */
+  .timer{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .tbox{background:rgba(255,255,255,.75);border-radius:18px;padding:16px 10px;min-width:82px;box-shadow:0 10px 25px rgba(224,87,128,.18)}
+  .tbox b{display:block;font-size:clamp(1.8rem,7vw,2.6rem);color:var(--deep);font-variant-numeric:tabular-nums}
+  .tbox small{font-size:.85rem;opacity:.7;text-transform:uppercase;letter-spacing:.08em}
+
+  /* ---------- scene 6: finale ---------- */
+  #heartShape{position:absolute;inset:0;pointer-events:none}
+  #heartShape.beat{animation:beat 1.2s ease-in-out infinite}
+  @keyframes beat{0%,40%,100%{transform:scale(1)}15%{transform:scale(1.07)}25%{transform:scale(.98)}}
+  .hpt{position:absolute;line-height:1}
+  .finale-text{position:relative;z-index:2;font-family:'Caveat',cursive;font-weight:700;color:var(--deep);
+    font-size:clamp(2rem,8vw,3.4rem);line-height:1.05;text-shadow:0 2px 0 #fff}
+  .finale-btns{position:absolute;bottom:6vh;display:flex;gap:12px;z-index:3}
+
+  @media (prefers-reduced-motion:reduce){
+    .float-heart,.envelope-wrap,.bear,.tap-hint,#heartShape.beat{animation-duration:0s!important;animation-iteration-count:1!important}
+  }
+</style>
+</head>
+<body>
+
+<div id="bg"></div>
+<div id="fx"></div>
+
+<!-- 1. Envelope -->
+<section class="scene active" id="s-envelope">
+  <h1>A little something for <span data-her></span> 💕</h1>
+  <div class="envelope-wrap" id="envelope">
+    <div class="envelope">
+      <div class="letter-peek">for you ♡</div>
+      <div class="pocket"></div>
+      <div class="flap"></div>
+      <div class="seal">💌</div>
+    </div>
+  </div>
+  <p class="sub tap-hint">tap the envelope</p>
+</section>
+
+<!-- 2. Letter -->
+<section class="scene" id="s-letter">
+  <div class="paper">
+    <div class="tape"></div>
+    <div id="letterText"></div>
+    <div class="sign reveal" id="sign">Love always ♡</div>
+  </div>
+  <button class="btn reveal" id="letterNext" data-next>Keep going →</button>
+</section>
+
+<!-- 3. Question -->
+<section class="scene" id="s-question">
+  <div class="bear" id="bear">🧸</div>
+  <h2 id="qText">Do you love me? 🥺</h2>
+  <div class="choices">
+    <button class="btn" id="yesBtn">Yes!</button>
+    <button class="btn ghost" id="noBtn">No</button>
+  </div>
+  <button class="btn reveal" id="qNext" data-next>Next surprise →</button>
+</section>
+
+<!-- 4. Love jar -->
+<section class="scene" id="s-jar">
+  <h2>Reasons I love you</h2>
+  <p class="sub">tap the jar 🫙</p>
+  <div class="jar-area" id="jarArea">
+    <div class="note" id="note"></div>
+    <div class="lid"></div>
+    <div class="jar" id="jar"></div>
+  </div>
+  <p class="count" id="jarCount"></p>
+  <button class="btn reveal" id="jarNext" data-next>One more thing →</button>
+</section>
+
+<!-- 5. Counter -->
+<section class="scene" id="s-counter">
+  <h2>We've been together for</h2>
+  <div class="timer">
+    <div class="tbox"><b id="tDays">0</b><small>days</small></div>
+    <div class="tbox"><b id="tHours">0</b><small>hours</small></div>
+    <div class="tbox"><b id="tMins">0</b><small>minutes</small></div>
+    <div class="tbox"><b id="tSecs">0</b><small>seconds</small></div>
+  </div>
+  <p class="sub hand" style="font-size:1.6rem">…and I'd pick you again every single second 💗</p>
+  <button class="btn" data-next>Last one 💝</button>
+</section>
+
+<!-- 6. Finale -->
+<section class="scene" id="s-finale">
+  <div id="heartShape"></div>
+  <div class="finale-text reveal" id="finaleText">I love you,<br><span data-her></span></div>
+  <div class="finale-btns reveal" id="finaleBtns">
+    <button class="btn ghost" id="moreLove">More love ✨</button>
+    <button class="btn" id="replay">Replay 🔁</button>
+  </div>
+</section>
+
+<script>
+/* =====================================================
+   ✏️  CUSTOMIZE EVERYTHING HERE
+   ===================================================== */
+const CONFIG = {
+  herName: "Georgina",                // her name or nickname
+  yourName: "Me",                     // your name
+  startDate: "2026-07-20T00:00:00",   // the day you got together (YYYY-MM-DDTHH:MM:SS)
+
+  letter: [
+    "Dear {her},",
+    "I made this little corner of the internet just for you, because you deserve something as sweet as you are.",
+    "Every day with you feels a little brighter. You make me laugh, you make me better, and you make even the boring days feel special.",
+    "Thank you for being you. I'm so lucky I get to love you."
+  ],
+
+  reasons: [
+    "Your cute smile. It gets me every single time.",
+    "Your beautiful brown eyes. I could look at them forever.",
+    "You're honestly the most beautiful girl I've ever seen.",
+    "Your fun little dry jokes that catch me off guard.",
+    "Your personality. There's literally nobody else like you.",
+    "You're so cute it should be illegal.",
+    "You're short, which makes you perfectly hug-sized.",
+    "You're so smart. Like actually, genuinely smart.",
+    "The way you pronounce words. I'll never get tired of it.",
+    "You make ordinary days feel special.",
+    "Being with you feels like home.",
+    "Simply put: you're you, and that's everything."
+  ],
+
+  // what the "No" button says each time it runs away
+  noTexts: ["No", "Are you sure?", "Really sure??", "Think again!", "Pretty please 🥺",
+            "You're breaking my heart 💔", "I'm gonna cry…", "Okay just press Yes 😤"]
+};
+/* ===================================================== */
+
+const $ = s => document.querySelector(s);
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const HEARTS = ['💖','💗','💕','💓','🤍','🌸'];
+
+// fill in names
+document.querySelectorAll('[data-her]').forEach(e => e.textContent = CONFIG.herName);
+document.querySelectorAll('[data-you]').forEach(e => e.textContent = CONFIG.yourName);
+
+/* ---------- scene manager ---------- */
+const scenes = [...document.querySelectorAll('.scene')];
+let current = 0;
+const onEnter = {};
+function go(i){
+  scenes[current].classList.remove('active');
+  current = i;
+  scenes[i].classList.add('active');
+  onEnter[scenes[i].id]?.();
+}
+document.querySelectorAll('[data-next]').forEach(b => b.addEventListener('click', () => go(current + 1)));
+
+/* ---------- background floating hearts ---------- */
+function spawnFloat(){
+  const h = document.createElement('span');
+  h.className = 'float-heart';
+  h.textContent = pick(HEARTS);
+  h.style.left = rand(0, 100) + 'vw';
+  h.style.fontSize = rand(14, 34) + 'px';
+  h.style.setProperty('--drift', rand(-80, 80) + 'px');
+  h.style.setProperty('--rot', rand(-60, 60) + 'deg');
+  h.style.animationDuration = rand(8, 15) + 's';
+  $('#bg').appendChild(h);
+  h.addEventListener('animationend', () => h.remove());
+}
+for (let i = 0; i < 8; i++) setTimeout(spawnFloat, i * 400);
+setInterval(spawnFloat, 700);
+
+/* ---------- effects: bursts, sparkles, confetti ---------- */
+function bit(x, y, content, size, keyframes, opts){
+  const el = document.createElement('span');
+  el.className = 'fx-bit';
+  el.textContent = content;
+  el.style.fontSize = size + 'px';
+  $('#fx').appendChild(el);
+  const a = el.animate(keyframes.map(k => ({...k, transform: `translate(${x}px,${y}px) ${k.transform || ''}`})), opts);
+  a.onfinish = () => el.remove();
+}
+function burst(x, y, n = 8){
+  for (let i = 0; i < n; i++){
+    const ang = (i / n) * Math.PI * 2 + rand(-.3, .3), dist = rand(40, 90);
+    bit(x - 10, y - 10, pick(HEARTS), rand(12, 22), [
+      {transform: 'scale(.3)', opacity: 1},
+      {transform: `translate(${Math.cos(ang)*dist}px,${Math.sin(ang)*dist}px) scale(1) rotate(${rand(-90,90)}deg)`, opacity: 0}
+    ], {duration: rand(600, 900), easing: 'cubic-bezier(.2,.8,.3,1)'});
+  }
+}
+function confetti(n = 80, x = innerWidth / 2, y = innerHeight / 2){
+  const items = ['💖','💕','✨','🌸','💗','🎀','⭐'];
+  for (let i = 0; i < n; i++){
+    const dx = rand(-1, 1) * innerWidth * .55, up = rand(150, innerHeight * .55);
+    bit(x, y, pick(items), rand(14, 30), [
+      {transform: 'translate(0,0) scale(.2) rotate(0)', opacity: 1},
+      {transform: `translate(${dx*.6}px,${-up}px) scale(1) rotate(${rand(-200,200)}deg)`, opacity: 1, offset: .35},
+      {transform: `translate(${dx}px,${innerHeight*.6}px) scale(.9) rotate(${rand(-400,400)}deg)`, opacity: 0}
+    ], {duration: rand(1800, 2800), easing: 'cubic-bezier(.15,.6,.4,1)'});
+  }
+}
+document.addEventListener('pointerdown', e => burst(e.clientX, e.clientY, 7));
+if (matchMedia('(pointer:fine)').matches){
+  let last = 0;
+  document.addEventListener('pointermove', e => {
+    const now = performance.now();
+    if (now - last < 45) return;
+    last = now;
+    bit(e.clientX - 6, e.clientY - 6, pick(['✦','✧','♡','·']), rand(10, 16), [
+      {transform: 'scale(1)', opacity: .9, color: '#e05780'},
+      {transform: `translate(${rand(-15,15)}px,${rand(15,35)}px) scale(.2)`, opacity: 0, color: '#ff8fab'}
+    ], {duration: 800, easing: 'ease-out'});
+  });
+}
+
+/* ---------- 1. envelope ---------- */
+$('#envelope').addEventListener('click', function(){
+  if (this.classList.contains('open')) return;
+  this.classList.add('open');
+  const r = this.getBoundingClientRect();
+  setTimeout(() => confetti(40, r.left + r.width / 2, r.top + r.height / 3), 500);
+  setTimeout(() => go(1), 2100);
+});
+
+/* ---------- 2. letter (typewriter) ---------- */
+let skipTyping = false;
+onEnter['s-letter'] = () => {
+  const el = $('#letterText');
+  const full = CONFIG.letter.join('\n\n').replace('{her}', CONFIG.herName);
+  let i = 0;
+  el.classList.add('typing');
+  const done = () => {
+    el.textContent = full;
+    el.classList.remove('typing');
+    $('#sign').classList.add('show');
+    setTimeout(() => $('#letterNext').classList.add('show'), 500);
+  };
+  const tick = () => {
+    if (skipTyping) return done();
+    el.textContent = full.slice(0, ++i);
+    const paper = el.parentElement; paper.scrollTop = paper.scrollHeight;
+    if (i >= full.length) return done();
+    const c = full[i - 1];
+    setTimeout(tick, c === '\n' ? 260 : /[.,!?]/.test(c) ? 280 : rand(28, 55));
+  };
+  setTimeout(tick, 700);
+  $('.paper').addEventListener('click', () => skipTyping = true, {once: true});
+};
+
+/* ---------- 3. the question ---------- */
+const yesBtn = $('#yesBtn'), noBtn = $('#noBtn');
+let noCount = 0, yesScale = 1, answered = false;
+function dodge(e){
+  if (answered) return;
+  e.preventDefault();
+  noCount++;
+  const r = noBtn.getBoundingClientRect(), pad = 16;
+  noBtn.style.position = 'fixed';
+  noBtn.style.left = rand(pad, innerWidth - r.width - pad) + 'px';
+  noBtn.style.top = rand(pad, innerHeight - r.height - pad) + 'px';
+  noBtn.textContent = CONFIG.noTexts[Math.min(noCount, CONFIG.noTexts.length - 1)];
+  noBtn.style.transform = `scale(${Math.max(.6, 1 - noCount * .05)})`;
+  yesScale = Math.min(yesScale + .2, 2.6);
+  yesBtn.style.transform = `scale(${yesScale})`;
+}
+noBtn.addEventListener('mouseenter', dodge);
+noBtn.addEventListener('touchstart', dodge, {passive: false});
+noBtn.addEventListener('click', dodge);
+yesBtn.addEventListener('click', () => {
+  if (answered) return;
+  answered = true;
+  noBtn.style.display = 'none';
+  yesBtn.style.display = 'none';
+  $('#qText').textContent = noCount ? 'Yay!! I knew it all along 💖' : 'Yay!! No hesitation 💖';
+  $('#bear').textContent = '🥰';
+  $('#bear').classList.add('happy');
+  confetti(120);
+  setTimeout(() => confetti(60, innerWidth * .2, innerHeight * .7), 400);
+  setTimeout(() => confetti(60, innerWidth * .8, innerHeight * .7), 700);
+  setTimeout(() => $('#qNext').classList.add('show'), 1200);
+});
+
+/* ---------- 4. love jar ---------- */
+const jar = $('#jar');
+for (let i = 0; i < 22; i++){
+  const s = document.createElement('span');
+  s.textContent = pick(['💗','💕','💖','💌','🤍']);
+  s.style.left = rand(-5, 85) + '%';
+  s.style.bottom = (Math.floor(i / 5) * 16 + rand(-6, 6)) + '%';
+  s.style.transform = `rotate(${rand(-40, 40)}deg)`;
+  jar.appendChild(s);
+}
+const reasons = [...CONFIG.reasons].sort(() => Math.random() - .5);
+let rIdx = 0;
+jar.addEventListener('click', e => {
+  const area = $('#jarArea'), note = $('#note');
+  area.classList.remove('shake'); note.classList.remove('pop');
+  void area.offsetWidth; // restart animations
+  area.classList.add('shake');
+  note.textContent = reasons[rIdx % reasons.length];
+  note.classList.add('pop');
+  rIdx++;
+  $('#jarCount').textContent = rIdx <= reasons.length
+    ? `reason ${rIdx} of ${reasons.length} (there are way more though)`
+    : 'okay I\'m repeating myself… but they\'re all true 💞';
+  if (rIdx >= 3) $('#jarNext').classList.add('show');
+});
+
+/* ---------- 5. counter ---------- */
+const start = new Date(CONFIG.startDate).getTime();
+function tickTimer(){
+  let d = Math.max(0, Date.now() - start) / 1000;
+  $('#tDays').textContent = Math.floor(d / 86400).toLocaleString();
+  $('#tHours').textContent = Math.floor(d % 86400 / 3600);
+  $('#tMins').textContent = Math.floor(d % 3600 / 60);
+  $('#tSecs').textContent = Math.floor(d % 60);
+}
+tickTimer(); setInterval(tickTimer, 1000);
+
+/* ---------- 6. finale: hearts fly in to form a big heart ---------- */
+onEnter['s-finale'] = () => {
+  const box = $('#heartShape');
+  box.innerHTML = ''; box.classList.remove('beat');
+  const N = 52, k = Math.min(innerWidth * .85, innerHeight * .75, 520) / 32;
+  for (let i = 0; i < N; i++){
+    const t = (i / N) * Math.PI * 2;
+    const x = 16 * Math.sin(t) ** 3;
+    const y = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t)) - 2.5;
+    const s = document.createElement('span');
+    s.className = 'hpt';
+    s.textContent = HEARTS[i % 4];
+    s.style.fontSize = (k * 1.5) + 'px';
+    s.style.left = `calc(50% + ${x * k}px)`;
+    s.style.top = `calc(50% + ${y * k}px)`;
+    box.appendChild(s);
+    s.animate([
+      {transform: `translate(-50%,-50%) translate(${rand(-1,1)*innerWidth}px,${rand(-1,1)*innerHeight}px) scale(0) rotate(${rand(-540,540)}deg)`, opacity: 0},
+      {transform: 'translate(-50%,-50%) scale(1)', opacity: 1}
+    ], {duration: 1400, delay: i * 45, easing: 'cubic-bezier(.2,.9,.25,1.2)', fill: 'both'});
+  }
+  const total = 1400 + N * 45;
+  setTimeout(() => { box.classList.add('beat'); $('#finaleText').classList.add('show'); confetti(140); }, total);
+  setTimeout(() => $('#finaleBtns').classList.add('show'), total + 1200);
+};
+$('#moreLove').addEventListener('click', () => {
+  confetti(100, innerWidth * .25, innerHeight * .8);
+  confetti(100, innerWidth * .75, innerHeight * .8);
+});
+$('#replay').addEventListener('click', () => location.reload());
+</script>
+</body>
+</html>
